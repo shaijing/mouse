@@ -70,16 +70,35 @@ launchctl bootout "gui/$(id -u)" "$plist"
 mv -i "$plist" "$HOME/com.science4ai.mouse.plist.backup"
 ```
 
-Keep your old configuration until you have migrated it. If the old installer
-created a `~/.scripts/mouse/nix-package` symlink, you can unlink it once
+Mouse no longer searches beside the executable or in `~/.scripts/mouse/`.
+For manually managed settings, copy the old TOML file to the XDG location
+before starting the new version:
+
+```bash
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/mouse"
+mkdir -p "$dir"
+cp -i "$HOME/.scripts/mouse/mouse.toml" "$dir/mouse.toml"
+mouse --check-config
+```
+
+If the old installer created a `~/.scripts/mouse/nix-package` symlink, you can unlink it once
 you have retired the old binary.
 
 ## Configuration
 
-Nonempty Home Manager settings generate a TOML file passed to the agent via
-`MOUSE_CONFIG`. Omit `settings` to use a manually maintained file.
-The default location is `$XDG_CONFIG_HOME/mouse/mouse.toml`, normally
-`~/.config/mouse/mouse.toml`. Restart Mouse after editing it.
+Home Manager validates `services.mouse.settings` and passes a generated
+TOML file to the agent with `--config`. An empty attribute set selects
+built-in defaults. Omit `settings` or set it to `null` to use a manually
+maintained file. Restart Mouse after editing a manual file.
+
+Mouse reads the first applicable source in this order:
+
+1. `--config <PATH>`
+2. `MOUSE_CONFIG`
+3. `$XDG_CONFIG_HOME/mouse/mouse.toml` (normally `~/.config/mouse/mouse.toml`)
+
+A missing explicit file is an error. If the XDG file is absent and no path
+was specified, Mouse uses these defaults:
 
 ```toml
 vertical_reverse = true
@@ -89,11 +108,22 @@ mouse_reverse = true
 trackpad_reverse = false
 ```
 
-All fields are optional and default to the values above. An explicit
-`MOUSE_CONFIG` path takes precedence. Without it, Mouse checks the XDG
-location, then `mouse.toml` beside the executable, then the legacy
-`~/.scripts/mouse/mouse.toml`. Missing files fall back to built-in defaults.
-Invalid configuration reports an error and stops startup.
+All fields are optional. The four switches accept booleans only.
+`scroll_sensitivity` accepts integers from 1 to 100 inclusive. Unknown
+keys and invalid values stop startup.
+
+```bash
+mouse --check-config
+mouse --help
+mouse --version
+mouse --config ./mouse.toml --check-config
+nix run . -- --config ./mouse.toml --check-config
+```
+
+The check prints the selected path or reports built-in defaults. It exits
+without opening an event tap or requiring Accessibility access. Exit codes
+are 0 for success, 2 for argument or configuration errors, and 1 if normal
+startup fails to create the event tap.
 
 ## Build with Cargo
 

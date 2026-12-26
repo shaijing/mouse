@@ -15,9 +15,11 @@ cargo run            # Run in debug mode
 
 This is a macOS mouse scroll reverser tool that intercepts scroll events via Core Graphics event taps and reverses their direction based on user configuration.
 
-**Two main modules:**
+**Main modules:**
 
-- `src/main.rs` - Event tap implementation using `CGEventTap` to intercept `ScrollWheel` events at HID level. Distinguishes between mouse (non-continuous) and trackpad (continuous) events via `SCROLL_WHEEL_EVENT_IS_CONTINUOUS` field. Three callback functions handle different device combinations: `mouse_reverse`, `trackpad_reverse`, `mouse_trackpad_reverse`.
+- `src/cli.rs` - Use clap derive for `--config`, `--check-config`, `--help` and `--version`.
+
+- `src/main.rs` - Event tap implementation using `CGEventTap` to intercept `ScrollWheel` events at HID level. Distinguishes between mouse (non-continuous) and trackpad (continuous) events via `SCROLL_WHEEL_EVENT_IS_CONTINUOUS` field. The callback applies device and axis settings. Configuration checks exit before event tap creation.
 
 - `src/config.rs` - TOML configuration parsing via serde. See README.md for the search order and defaults.
 

@@ -3,6 +3,10 @@ self:
 let
   cfg = config.services.mouse;
   format = pkgs.formats.toml { };
+  boolean = default: description: lib.mkOption {
+    inherit default description;
+    type = lib.types.bool;
+  };
 in {
   options.services.mouse = {
     enable = lib.mkEnableOption "macOS mouse scroll reversal";
@@ -12,9 +16,21 @@ in {
       description = "Mouse package to run.";
     };
     settings = lib.mkOption {
-      type = format.type;
-      default = { };
-      description = "TOML settings for the agent. Leave empty to use the user's configuration.";
+      type = lib.types.nullOr (lib.types.submodule {
+        options = {
+          vertical_reverse = boolean true "Reverse vertical scrolling.";
+          horizontal_reverse = boolean false "Reverse horizontal scrolling.";
+          mouse_reverse = boolean true "Apply reversal to mouse events.";
+          trackpad_reverse = boolean false "Apply reversal to trackpad events.";
+          scroll_sensitivity = lib.mkOption {
+            type = lib.types.ints.between 1 100;
+            default = 1;
+            description = "Multiplier for reversed scroll deltas.";
+          };
+        };
+      });
+      default = null;
+      description = "Agent settings. Use null to read the user's XDG configuration.";
     };
   };
 
@@ -25,13 +41,15 @@ in {
       enable = true;
       config = {
         Label = "com.science4ai.mouse";
-        ProgramArguments = [ (lib.getExe cfg.package) ];
+        ProgramArguments = [ (lib.getExe cfg.package) ]
+          ++ lib.optionals (cfg.settings != null) [
+            "--config"
+            (toString (format.generate "mouse.toml" cfg.settings))
+          ];
         RunAtLoad = true;
         KeepAlive.SuccessfulExit = false;
         EnvironmentVariables = {
           XDG_CONFIG_HOME = config.xdg.configHome;
-        } // lib.optionalAttrs (cfg.settings != { }) {
-          MOUSE_CONFIG = toString (format.generate "mouse.toml" cfg.settings);
         };
       };
     };

@@ -15,7 +15,7 @@
           inherit (manifest) version;
           src = pkgs.lib.fileset.toSource {
             root = ./.;
-            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ];
+            fileset = pkgs.lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./src ./tests ];
           };
           cargoLock.lockFile = ./Cargo.lock;
           meta.mainProgram = manifest.name;
