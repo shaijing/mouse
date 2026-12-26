@@ -4,7 +4,7 @@ Reverse mouse scrolling independently of the trackpad using a Core Graphics even
 
 ## Nix profile
 
-On Apple Silicon or Intel macOS, enable `nix-command` and `flakes`. From the
+The flake supports Apple Silicon Macs only. Enable `nix-command` and `flakes`. From the
 repository root, install and run in the foreground with:
 
 ```bash

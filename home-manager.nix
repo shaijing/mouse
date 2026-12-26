@@ -19,7 +19,7 @@ in {
   };
 
   config = lib.mkIf cfg.enable {
-    assertions = [ (lib.hm.assertions.assertPlatform "services.mouse" pkgs lib.platforms.darwin) ];
+    assertions = [ (lib.hm.assertions.assertPlatform "services.mouse" pkgs [ "aarch64-darwin" ]) ];
     home.packages = [ cfg.package ];
     launchd.agents.mouse = {
       enable = true;
