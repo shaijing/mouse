@@ -40,3 +40,5 @@ Temporary Items
 ### macOS Patch ###
 # iCloud generated files
 *.icloud
+# Nix build output
+/result

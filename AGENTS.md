@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for coding agents working in this repository.
 
 ## Build Commands
 
@@ -19,11 +19,8 @@ This is a macOS mouse scroll reverser tool that intercepts scroll events via Cor
 
 - `src/main.rs` - Event tap implementation using `CGEventTap` to intercept `ScrollWheel` events at HID level. Distinguishes between mouse (non-continuous) and trackpad (continuous) events via `SCROLL_WHEEL_EVENT_IS_CONTINUOUS` field. Three callback functions handle different device combinations: `mouse_reverse`, `trackpad_reverse`, `mouse_trackpad_reverse`.
 
-- `src/config.rs` - TOML configuration parsing via serde. Config file (`mouse.toml`) must be in the same directory as the executableœ.
+- `src/config.rs` - TOML configuration parsing via serde. See README.md for the search order and defaults.
 
-**Configuration options:**
-- `vertical_reverse`, `horizontal_reverse` - scroll direction inversion
-- `scroll_sensitivity` - multiplier for scroll delta values
-- `mouse_reverse`, `trackpad_reverse` - which devices to apply reversal to
+## Deployment
 
-**Deployment:** The tool runs as a macOS LaunchAgent (see README.md for plist setup). It requires accessibility permissions to intercept HID events.
+The flake exports a macOS package and a Home Manager module for the user LaunchAgent. Mouse needs Accessibility permission to intercept scroll events. See README.md for installation and migration.

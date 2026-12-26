@@ -1,8 +1,9 @@
-use std::path::Path;
+use std::{env, fs, path::PathBuf};
 
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]
+#[serde(default)]
 pub struct Config {
     pub vertical_reverse: bool,
     pub horizontal_reverse: bool,
@@ -11,11 +12,40 @@ pub struct Config {
     pub trackpad_reverse: bool,
 }
 
-impl Config{
-    pub fn load_from_file<P: AsRef<Path>>(path: P) -> Result<Self, Box<dyn std::error::Error>> {
-        let config_content = std::fs::read_to_string(path)?;
-        let config: Config = toml::from_str(&config_content)?;
-        Ok(config)
+impl Config {
+    pub fn load() -> Result<Self, String> {
+        if let Some(path) = env::var_os("MOUSE_CONFIG") {
+            return Self::read(path.into());
+        }
+
+        let home = env::home_dir();
+        let config_dir = env::var_os("XDG_CONFIG_HOME")
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .or_else(|| home.as_ref().map(|dir| dir.join(".config")));
+
+        let paths = [
+            config_dir.map(|dir| dir.join("mouse/mouse.toml")),
+            env::current_exe()
+                .ok()
+                .map(|exe| exe.with_file_name("mouse.toml")),
+            home.map(|dir| dir.join(".scripts/mouse/mouse.toml")),
+        ];
+        for path in paths.into_iter().flatten() {
+            if path
+                .try_exists()
+                .map_err(|err| format!("{}: {err}", path.display()))?
+            {
+                return Self::read(path);
+            }
+        }
+        Ok(Self::default())
+    }
+
+    fn read(path: PathBuf) -> Result<Self, String> {
+        let content =
+            fs::read_to_string(&path).map_err(|err| format!("{}: {err}", path.display()))?;
+        toml::from_str(&content).map_err(|err| format!("{}: {err}", path.display()))
     }
 }
 
@@ -31,7 +61,6 @@ impl Default for Config {
     }
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -44,6 +73,14 @@ mod tests {
         assert_eq!(config.scroll_sensitivity, 1);
         assert!(config.mouse_reverse);
         assert!(!config.trackpad_reverse);
+    }
+
+    #[test]
+    fn partial_config_uses_defaults() {
+        let config: Config = toml::from_str("horizontal_reverse = true").unwrap();
+        assert!(config.horizontal_reverse);
+        assert!(config.vertical_reverse);
+        assert_eq!(config.scroll_sensitivity, 1);
     }
 
     #[test]
