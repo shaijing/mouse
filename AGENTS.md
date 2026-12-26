@@ -21,6 +21,8 @@ This is a macOS mouse scroll reverser tool that intercepts scroll events via Cor
 
 - `src/main.rs` - Event tap implementation using `CGEventTap` to intercept `ScrollWheel` events at HID level. Distinguishes between mouse (non-continuous) and trackpad (continuous) events via `SCROLL_WHEEL_EVENT_IS_CONTINUOUS` field. The callback applies device and axis settings. Configuration checks exit before event tap creation.
 
+- `src/logging.rs` - Runtime tracing to stderr with local timestamps from Jiff. Keep logging out of the scroll callback.
+
 - `src/config.rs` - TOML configuration parsing via serde. See README.md for the search order and defaults.
 
 ## Deployment

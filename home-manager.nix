@@ -15,6 +15,11 @@ in {
       default = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
       description = "Mouse package to run.";
     };
+    logLevel = lib.mkOption {
+      type = lib.types.enum [ "off" "error" "warn" "info" "debug" "trace" ];
+      default = "info";
+      description = "Logging level for the Mouse LaunchAgent.";
+    };
     settings = lib.mkOption {
       type = lib.types.nullOr (lib.types.submodule {
         options = {
@@ -48,7 +53,9 @@ in {
           ];
         RunAtLoad = true;
         KeepAlive.SuccessfulExit = false;
+        StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/mouse.log";
         EnvironmentVariables = {
+          RUST_LOG = cfg.logLevel;
           XDG_CONFIG_HOME = config.xdg.configHome;
         };
       };

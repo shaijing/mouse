@@ -17,6 +17,7 @@ fn check_config_respects_precedence() {
 
     let output = check().env("XDG_CONFIG_HOME", &root).output().unwrap();
     assert!(output.status.success());
+    assert!(output.stderr.is_empty());
     assert!(String::from_utf8_lossy(&output.stdout).contains("built-in defaults"));
 
     fs::write(&file, "scroll_sensitivity = 0").unwrap();
@@ -40,6 +41,7 @@ fn check_config_respects_precedence() {
         .output()
         .unwrap();
     assert!(output.status.success());
+    assert!(output.stderr.is_empty());
     assert!(String::from_utf8_lossy(&output.stdout).contains("mouse.toml"));
     fs::remove_dir_all(root).unwrap();
 }
@@ -69,6 +71,40 @@ fn help_and_version_skip_config_loading() {
             .output()
             .unwrap();
         assert!(output.status.success());
+        assert!(output.stderr.is_empty());
         assert!(String::from_utf8_lossy(&output.stdout).contains(expected));
+    }
+}
+
+#[test]
+fn runtime_logs_use_local_time_and_respect_filters() {
+    for (level, zone, offset) in [
+        ("info", "Asia/Shanghai", "+08:00"),
+        ("error", "UTC", "+00:00"),
+        ("off", "UTC", "+00:00"),
+    ] {
+        // An unreadable path exercises startup without installing an event tap.
+        let output = Command::new(env!("CARGO_BIN_EXE_mouse"))
+            .env("TZ", zone)
+            .env("RUST_LOG", level)
+            .args(["--config", "/dev/null/mouse.toml"])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty());
+        let log = String::from_utf8(output.stderr).unwrap();
+        if level == "off" {
+            assert!(log.is_empty());
+            continue;
+        }
+        assert!(log.contains("ERROR"), "{log}");
+        assert_eq!(log.contains("INFO"), level == "info");
+        assert!(!log.contains('\x1b'));
+        for line in log.lines() {
+            assert!(
+                line.split_whitespace().next().unwrap().ends_with(offset),
+                "{line}"
+            );
+        }
     }
 }

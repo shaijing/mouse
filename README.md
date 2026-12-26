@@ -41,6 +41,7 @@ modules = [
   {
     services.mouse = {
       enable = true;
+      logLevel = "info";
       settings = {
         vertical_reverse = true;
         trackpad_reverse = false;
@@ -58,6 +59,23 @@ apply again to remove both. To check or restart the service:
 launchctl print "gui/$(id -u)/com.science4ai.mouse"
 launchctl kickstart -k "gui/$(id -u)/com.science4ai.mouse"
 ```
+
+### Logs
+
+The Home Manager agent writes stderr to `~/Library/Logs/mouse.log`.
+Set `services.mouse.logLevel` to `off`, `error`, `warn`, `info` (default),
+`debug`, or `trace` and apply your configuration. Debug logging includes
+the effective scroll settings. Individual scroll events are never logged.
+
+```bash
+tail -f ~/Library/Logs/mouse.log
+```
+
+For foreground runs, set `RUST_LOG` directly, for example
+`RUST_LOG=debug nix run .`. Timestamps use the local time zone with
+milliseconds and the UTC offset. The log file is not rotated automatically.
+`--check-config` skips runtime logging and prints diagnostics even when
+`RUST_LOG=off`.
 
 ### Migrating an existing LaunchAgent
 

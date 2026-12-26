@@ -1,18 +1,28 @@
 mod cli;
 mod config;
+mod logging;
 
 use crate::config::Config;
 use clap::Parser;
 use core_foundation::runloop::CFRunLoop;
 use core_graphics::event::*;
 use std::{env, process::ExitCode};
+use tracing::{debug, error, info};
 
 fn main() -> ExitCode {
     let options = cli::Args::parse();
+    if !options.check_config {
+        logging::init();
+        info!(version = env!("CARGO_PKG_VERSION"), "Starting mouse");
+    }
     let (config, source) = match Config::load(options.config) {
         Ok(loaded) => loaded,
         Err(err) => {
-            eprintln!("mouse: invalid configuration: {err}");
+            if options.check_config {
+                eprintln!("mouse: invalid configuration: {err}");
+            } else {
+                error!(error = %err, "Invalid configuration");
+            }
             return ExitCode::from(2);
         }
     };
@@ -24,11 +34,18 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
+    match source {
+        Some(path) => info!(path = %path.display(), "Configuration loaded"),
+        None => info!("Using built-in defaults"),
+    }
+    debug!(?config, "Active configuration");
+
     if create_scroll_event_tap(&config).is_err() {
         let exe = env::current_exe().unwrap_or_else(|_| "mouse".into());
-        eprintln!(
-            "mouse: failed to create the scroll event tap. Check System Settings > Privacy & Security > Accessibility.\nAllow {} and restart mouse. Run in a logged-in macOS graphical session.",
-            exe.display()
+        error!(
+            executable = %exe.display(),
+            "Failed to create the scroll event tap. Run in a logged-in macOS graphical session. \
+             Allow the executable in System Settings > Privacy & Security > Accessibility and restart mouse."
         );
         return ExitCode::FAILURE;
     }
@@ -75,6 +92,9 @@ fn create_scroll_event_tap(config: &Config) -> Result<(), ()> {
                 CallbackResult::Keep
             }
         },
-        CFRunLoop::run_current,
+        || {
+            info!("Scroll event tap enabled");
+            CFRunLoop::run_current();
+        },
     )
 }
